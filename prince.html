@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Assignment 1 — Intelligent Agent, Blind Search & BFS</title>
+  <style>
+    :root{
+      --accent:#2b6cb0; /* blue */
+      --accent2:#ff8c42; /* orange */
+      --muted:#555;
+      --paper:#ffffff;
+      --page-width:800px;
+      --pad:20px;
+    }
+    body{
+      background:#f3f6fb;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      color:#222;
+      display:flex;
+      justify-content:center;
+      padding:30px 12px;
+    }
+    .page{
+      width:var(--page-width);
+      background:var(--paper);
+      padding:var(--pad);
+      box-shadow:0 6px 20px rgba(20,30,60,0.12);
+      border-radius:8px;
+    }
+    header{
+      text-align:center;
+      border-bottom:4px solid var(--accent);
+      padding-bottom:10px;
+      margin-bottom:12px;
+    }
+    header h1{ margin:6px 0 0; font-size:20px;}
+    header p{ margin:4px 0; color:var(--muted); font-size:13px}
+    .meta{display:flex;justify-content:space-between;margin:14px 0;color:var(--muted)}
+    .meta .left, .meta .right{width:48%}
+    .meta input{border:none;border-bottom:1px dashed #bbb;width:100%;padding:3px;background:transparent}
+    section{line-height:1.45; font-size:14px; margin-bottom:10px;}
+    h2{color:var(--accent); font-size:15px; margin:12px 0 6px;}
+    .q{margin:8px 0 10px;}
+    .ans{background:#fbfdff;border-left:4px solid var(--accent2); padding:10px 12px; border-radius:4px;}
+    pre{background:#eef6ff;padding:10px;border-radius:6px;overflow:auto}
+    table.peas{border-collapse:collapse;width:100%;margin:8px 0 14px}
+    table.peas th, table.peas td{border:1px solid #d6e6fb;padding:8px;text-align:left}
+    .svgwrap{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+    .diagram{background:#fff;padding:8px;border-radius:6px;box-shadow:0 2px 6px rgba(10,20,40,0.06)}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
+    @media print{
+      body{background:white;padding:0}
+      .page{box-shadow:none;border-radius:0;margin:0}
+      header{border-bottom:2px solid #000}
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="page">
+    <header>
+      <h1>ASSIGNMENT 1</h1>
+      <p>Subject: Artificial Intelligence (CSIT 631) — Topic: Intelligent Agent, Blind Search & BFS</p>
+    </header>
+
+    <div class="meta">
+      <div class="left">
+        <label class="small">Submitted To</label><br>
+        <input placeholder="(Teacher / Department) — fill later">
+      </div>
+      <div class="right">
+        <label class="small">Submitted By  </label><br>
+        <input placeholder="(Your Name & Roll No. — leave blank if you will fill later)">
+      </div>
+    </div>
+
+    <section>
+      <h2>Q1. A* optimality: Tree-Search vs Graph-Search</h2>
+      <div class="q">
+        <div class="ans">
+          <strong>Answer (summary):</strong>
+          <p>
+            A* (with evaluation f(n)=g(n)+h(n)) is <em>optimal</em> if the heuristic h(n) is admissible (never overestimates true cost to goal). For <strong>tree-search</strong>, admissibility suffices: A* will return an optimal path because it expands nodes in nondecreasing f-value and will not miss the optimal path in an acyclic expansion model. For <strong>graph-search</strong> (where repeated states may be encountered), admissibility alone is not enough if the heuristic is inconsistent: inconsistent heuristics can cause suboptimal re-opening handling unless we take care.
+          </p>
+          <p>
+            If h is <strong>consistent</strong> (monotone), then A* graph-search is optimal and no node's best path-cost decreases after it has been expanded. Consistency implies admissibility. With an inconsistent heuristic, A* graph-search must allow re-expansion of nodes or use special bookkeeping to ensure optimality.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q2. Consistency and the triangular inequality</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            <strong>Consistency (monotonicity)</strong> requires: for every node n and successor n' reached via action a with step-cost c(n,n'), we have
+          </p>
+          <pre>h(n) ≤ c(n,n') + h(n')</pre>
+          <p>
+            This is analogous to triangular inequality: estimated remaining cost from n must be no more than the cost to move to n' plus the estimated remaining cost from n'. This ensures f(n)=g(n)+h(n) is nondecreasing along any path, preventing f-values from decreasing when we expand deeper nodes; thus, once a node is expanded in graph-search, its best path-cost is final.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q3. Calculate the optimal cost to reach the goal</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            Method: construct the state graph, label edges with step costs, then run Uniform-Cost Search (or A* with admissible h). The optimal cost = final g(goal) when goal is expanded. <strong>Example</strong> (small): consider a path  S → A (2), A → G (3), S → B (5), B → G (1). Optimal path is S→A→G with cost 5 (2+3).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q4. Finite state space ⇒ finite search tree?</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            A finite state space does <em>not always</em> imply a finite search tree when actions can revisit states (the tree may include repeated states infinitely by cycles). However, if you build the search tree with path-history (i.e., disallow repeating states on a single path), and the state space is finite, then the maximum depth is finite and the search tree is finite.
+          </p>
+          <p>
+            More precisely: A finite-state, <strong>acyclic</strong> state space leads to a finite search tree. For general finite state spaces, finite search tree is guaranteed if you use graph-search (check and avoid repeated states).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q5. Definitions (short)</h2>
+      <div class="q">
+        <div class="ans">
+          <p><strong>Agent:</strong> anything that perceives its environment via sensors and acts via actuators.</p>
+          <p><strong>Agent function:</strong> maps percept sequences to actions.</p>
+          <p><strong>Agent program:</strong> implementation of the agent function (code/logic running on hardware).</p>
+          <p><strong>Rationality:</strong> performance measure maximizing expected performance given available information.</p>
+          <p><strong>Autonomy:</strong> degree to which an agent relies on built-in knowledge vs learned experience.</p>
+          <p><strong>Reflex agent:</strong> acts on current percepts (condition-action rules).</p>
+          <p><strong>Model-based agent:</strong> maintains an internal state model of the world to handle partial observability.</p>
+          <p><strong>Goal-based agent:</strong> chooses actions to achieve explicit goals (search/planning).</p>
+          <p><strong>Utility-based agent:</strong> uses a utility function to choose actions optimizing long-term preferences.</p>
+          <p><strong>Learning agent:</strong> improves performance or knowledge over time from experience.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q6. PEAS descriptions</h2>
+      <div class="q">
+        <div class="ans">
+          <p>PEAS = <em>Performance</em>, <em>Environment</em>, <em>Actuators</em>, <em>Sensors</em>.</p>
+
+          <table class="peas">
+            <thead><tr><th>Agent</th><th>Performance</th><th>Environment</th><th>Actuators</th><th>Sensors</th></tr></thead>
+            <tbody>
+              <tr><td>Robot Soccer Player</td>
+                  <td>Score goals, avoid penalties, teamwork</td>
+                  <td>Soccer field, teammates, opponents, variable lighting</td>
+                  <td>Wheel motors, kicking mechanism, communication</td>
+                  <td>Cameras, gyros, proximity sensors, team comm</td></tr>
+
+              <tr><td>Internet Book Shopping Agent</td>
+                  <td>Find best price, user preference, delivery time</td>
+                  <td>Online marketplaces, retailer APIs</td>
+                  <td>HTTP requests, order placement, email notifications</td>
+                  <td>Web-scraped pages, API responses, user profile</td></tr>
+
+              <tr><td>Autonomous Mars Rover</td>
+                  <td>Collect samples, navigate hazards, maximize mission value</td>
+                  <td>Mars terrain, day/night, communication delays</td>
+                  <td>Drive motors, robotic arm, instruments, transmitter</td>
+                  <td>Cameras, LIDAR/sonar, thermal sensors, telemetry</td></tr>
+
+              <tr><td>Theorem-proving Assistant</td>
+                  <td>Prove theorems, minimize proof length, correctness</td>
+                  <td>Mathematical axioms, conjectures, proof libraries</td>
+                  <td>Return proof steps, suggest lemmas</td>
+                  <td>User input statements, current proof state, library lookups</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q7. Performance measure vs Utility function</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            <strong>Performance measure</strong> is an externally defined metric used to evaluate agent behavior (e.g., task completion, time, safety). It is how the designer judges agent success.
+          </p>
+          <p>
+            <strong>Utility function</strong> is an internal numeric representation of preferences that the agent uses to choose actions under uncertainty (e.g., maximize expected utility). While performance is external measurement, utility is used by the agent for decision-making.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q8. Getting from state 1 to goal with almost no search</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            If environment is structured (known map) you can compute a direct controller: use a deterministic action sequence (macro-action) or a greedy policy guided by a strong heuristic (e.g., straight-line or domain-specific rule). Example: in a grid with no obstacles, move horizontally then vertically — no search needed.
+          </p>
+          <p class="small">Idea: use domain knowledge to convert search to direct control or simple planning.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q9. Missionaries & Cannibals problem</h2>
+      <div class="q">
+        <div class="ans">
+          <p><strong>(a) Formal formulation:</strong></p>
+          <ul>
+            <li>State: (M_left, C_left, BoatSide) where M_left ∈ {0..3}, C_left ∈ {0..3}, BoatSide ∈ {L,R}.</li>
+            <li>Initial: (3,3,L). Goal: (0,0,R).</li>
+            <li>Actions: move 1 or 2 people across the river (combinations of missionaries/cannibals) if safe.</li>
+            <li>Constraints: at either bank, if missionaries >0 then missionaries ≥ cannibals; otherwise cannibals would eat missionaries.</li>
+          </ul>
+
+          <p><strong>(b) State-space diagram (compact):</strong></p>
+
+          <div class="svgwrap">
+            <div class="diagram" style="width:340px">
+              <!-- Small illustrative SVG of a few states -->
+              <svg width="320" height="140" viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg" aria-label="Small state-space snapshot">
+                <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 z" fill="#2b6cb0"/></marker></defs>
+                <rect x="6" y="6" width="308" height="128" rx="6" fill="#fff"/>
+                <!-- nodes -->
+                <g font-family="Arial" font-size="12" fill="#063c6b">
+                  <circle cx="60" cy="36" r="18" fill="#ffecd2" stroke="#ff8c42"/>
+                  <text x="52" y="40" fill="#333">3,3,L</text>
+
+                  <circle cx="180" cy="36" r="18" fill="#d7f0ff" stroke="#2b6cb0"/>
+                  <text x="164" y="40" fill="#063c6b">3,1,R</text>
+
+                  <circle cx="260" cy="36" r="18" fill="#e7ffd9" stroke="#2ea043"/>
+                  <text x="248" y="40" fill="#063c6b">1,1,L</text>
+
+                  <circle cx="120" cy="100" r="18" fill="#fff0f5" stroke="#c44f9c"/>
+                  <text x="106" y="104" fill="#063c6b">2,2,R</text>
+
+                  <circle cx="220" cy="100" r="18" fill="#f0fff6" stroke="#2ea043"/>
+                  <text x="206" y="104" fill="#063c6b">0,0,R</text>
+                </g>
+                <!-- edges -->
+                <line x1="78" y1="36" x2="162" y2="36" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow)"/>
+                <line x1="198" y1="36" x2="248" y2="36" stroke="#2b6cb0" stroke-width="2" marker-end="url(#arrow)"/>
+                <line x1="74" y1="46" x2="112" y2="88" stroke="#ff8c42" stroke-width="2" marker-end="url(#arrow)"/>
+                <line x1="138" y1="88" x2="206" y2="104" stroke="#2ea043" stroke-width="2" marker-end="url(#arrow)"/>
+              </svg>
+              <div class="small" style="margin-top:6px">Figure: Small snapshot of the state-space (full space has 16 safe states).</div>
+            </div>
+
+            <div class="diagram" style="flex:1">
+              <p class="small"><strong>(c) Optimal solution approach:</strong></p>
+              <ol>
+                <li>Model states as nodes and step cost = 1 per crossing.</li>
+                <li>Use BFS (unweighted shortest path) — BFS finds shortest number of crossings.</li>
+                <li>Check repeated states to avoid cycles and infinite loops (strongly recommended).</li>
+              </ol>
+              <p class="small"><strong>(d)</strong> Yes — checking repeated states (graph-search) is essential to avoid re-expanding the same state and to guarantee termination with optimal cost.</p>
+              <p class="small"><strong>(e)</strong> Humans struggle because the puzzle requires forward/backtracking planning and tracking constraints across two banks; intuitive greedy moves often lead to dead-ends.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q10. Path of links between two web pages</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            Implement as graph search where pages are nodes and hyperlinks are edges. Breadth-First Search (BFS) is appropriate for finding the shortest link path (in number of clicks). For large webs, <strong>bidirectional search</strong> (from start and from target) can speed up search drastically. Using a search engine index can be used as a predecessor/successor function, but be aware of partial coverage and dynamic content.
+          </p>
+          <p class="small">Practical notes: respect robots.txt, rate limits, and use depth limits.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q11. Short notes on search variants</h2>
+      <div class="q">
+        <div class="ans">
+          <p><strong>Depth-limited search:</strong> DFS with a depth cutoff L to avoid infinite paths; may miss shallow goal if cutoff too small.</p>
+          <p><strong>Iterative deepening search (IDS):</strong> repeatedly run depth-limited search with increasing limit; combines DFS memory efficiency with BFS optimality for uniform step-costs.</p>
+          <p><strong>Bidirectional search:</strong> run two searches from start and goal; if the branching factor is b and depth is d, cost ≈ O(b^{d/2}) per side; effective if you can test meeting condition and generate predecessors.</p>
+          <p><strong>Uniform-cost search (UCS):</strong> expands lowest g(n) first; optimal for varying step-costs (if costs ≥ 0). Implemented with priority queue (min-heap).</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q12. Production rules for Water Jug problem</h2>
+      <div class="q">
+        <div class="ans">
+          <p>
+            Example: 3L and 4L jug, goal = 2L. State: (x,y) amounts in each jug. Actions and production rules:
+          </p>
+          <pre>
+1. Fill Jug A: (x,y) -> (capacityA, y)
+2. Fill Jug B: (x,y) -> (x, capacityB)
+3. Empty Jug A: (x,y) -> (0, y)
+4. Empty Jug B: (x,y) -> (x, 0)
+5. Pour A->B: transfer = min(x, capacityB - y)
+   (x,y) -> (x - transfer, y + transfer)
+6. Pour B->A: transfer = min(y, capacityA - x)
+   (x,y) -> (x + transfer, y - transfer)
+          </pre>
+          <p class="small">Use BFS/UCS over state graph to find minimal steps.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Q13. (Misc. coding / algorithms)</h2>
+      <div class="q">
+        <div class="ans">
+          <p><strong>Sample pseudocode: A* (graph-search)</strong></p>
+          <pre>
+function AStar(start, goal, h):
+  open = priority queue ordered by f = g + h
+  open.insert(start, g=0, f=h(start))
+  cameFrom = {}
+  gScore[start] = 0
+
+  while open not empty:
+    current = open.pop_min_f()
+    if current == goal: return reconstruct_path(cameFrom, current)
+    for each neighbor of current:
+      tentative_g = gScore[current] + cost(current,neighbor)
+      if tentative_g < gScore.get(neighbor, ∞):
+        cameFrom[neighbor] = current
+        gScore[neighbor] = tentative_g
+        f = tentative_g + h(neighbor)
+        open.insert_or_update(neighbor, f)
+  return failure
+          </pre>
+          
+        </div>
+      </div>
+    </section>
+
+    
+  </div>
+</body>
+</html>
